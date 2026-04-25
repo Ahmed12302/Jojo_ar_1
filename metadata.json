@@ -1,0 +1,9 @@
+{
+  "name": "Jojo Social14",
+  "description": "A professional social networking app featuring real-time chats, stories, file sharing, and friend requests with a focus on privacy.\n",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "display-capture"
+  ]
+}

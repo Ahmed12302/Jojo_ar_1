@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9" />
+      <stop offset="100%" stop-color="#4f46e5" />
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#0f172a" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="512" height="512" rx="128" fill="url(#bg)" />
+  
+  <!-- jojo text constructed from geometric shapes -->
+  <g filter="url(#shadow)">
+    <!-- j1 -->
+    <circle cx="126" cy="156" r="22" fill="#ffffff" />
+    <path d="M 126 196 L 126 316 A 40 40 0 0 1 46 316" fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="round" />
+    
+    <!-- o1 -->
+    <circle cx="226" cy="276" r="40" fill="none" stroke="#ffffff" stroke-width="44" />
+    
+    <!-- j2 -->
+    <circle cx="326" cy="156" r="22" fill="#ffffff" />
+    <path d="M 326 196 L 326 316 A 40 40 0 0 1 246 316" fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="round" />
+    
+    <!-- o2 -->
+    <circle cx="426" cy="276" r="40" fill="none" stroke="#ffffff" stroke-width="44" />
+  </g>
+  
+  <!-- Subtle inner border for premium glass feel -->
+  <rect width="508" height="508" x="2" y="2" rx="126" fill="none" stroke="#ffffff" stroke-opacity="0.2" stroke-width="4" />
+</svg>

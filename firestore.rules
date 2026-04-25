@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() { return request.auth != null; }
+    function isOwner(userId) { return isAuthenticated() && request.auth.uid == userId; }
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.email == 'goonow0123@gmail.com' ||
+         request.auth.token.email == 'aar55036@gmail.com' ||
+         request.auth.token.email == 'admin@jojo.app' ||
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+    }
+    function isApproved() {
+      return isAuthenticated() && 
+        (isAdmin() || 
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approved == true));
+    }
+    
+    function isValidUser(data) {
+      let requiredFields = ['uid', 'displayName', 'createdAt', 'status'];
+      let allowedFields = ['uid', 'jojoId', 'displayName', 'email', 'photoURL', 'coverURL', 'bio', 'status', 'theme', 'customThemeColors', 'createdAt', 'activePeerId', 'lastSeen', 'approved', 'role', 'profileCompleted', 'blockedUsers', 'title', 'phone', 'visibility', 'neumorphicText1', 'neumorphicText2', 'fcmToken'];
+      
+      return data.keys().hasAll(requiredFields) &&
+             data.keys().hasOnly(allowedFields) &&
+             data.uid is string &&
+             (!('jojoId' in data) || (data.jojoId is string && data.jojoId.size() >= 3 && data.jojoId.size() <= 15)) &&
+             data.displayName is string && data.displayName.size() <= 100 &&
+             (!('email' in data) || data.email is string) &&
+             data.status in ['online', 'offline', 'blocked', 'active'] &&
+             (!('theme' in data) || data.theme in ['emerald', 'rose', 'violet', 'blue', 'amber', 'indigo', 'cyan', 'teal', 'fuchsia', 'slate', 'light', 'dark', 'neumorphic-light', 'neumorphic-dark', 'whatsapp-aero', 'gb-whatsapp', 'custom-delta']) &&
+             (!('customThemeColors' in data) || data.customThemeColors is map) &&
+             (!('photoURL' in data) || data.photoURL is string) &&
+             (!('coverURL' in data) || data.coverURL is string) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 500)) &&
+             (!('title' in data) || (data.title is string && data.title.size() <= 100)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('neumorphicText1' in data) || (data.neumorphicText1 is string && data.neumorphicText1.size() <= 60)) &&
+             (!('neumorphicText2' in data) || (data.neumorphicText2 is string && data.neumorphicText2.size() <= 60)) &&
+             (!('activePeerId' in data) || data.activePeerId is string) &&
+             (!('lastSeen' in data) || data.lastSeen is timestamp) &&
+             (!('blockedUsers' in data) || data.blockedUsers is list) &&
+             (!('profileCompleted' in data) || data.profileCompleted is bool) &&
+             (!('fcmToken' in data) || data.fcmToken is string) &&
+             (!('visibility' in data) || data.visibility in ['public', 'contacts', 'private']) &&
+             (!('approved' in data) || data.approved is bool) &&
+             (!('role' in data) || data.role in ['user', 'admin']) &&
+             data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (userId == 'test-user-id' || (isOwner(userId) && isValidUser(request.resource.data)));
+      allow update: if (isOwner(userId) || isAdmin()) && 
+                    isValidUser(request.resource.data) &&
+                    request.resource.data.uid == resource.data.uid &&
+                    request.resource.data.createdAt == resource.data.createdAt &&
+                    // Only admin can change role or approved status
+                    (isAdmin() || (
+                      (!('role' in request.resource.data) || !('role' in resource.data) || request.resource.data.role == resource.data.role) && 
+                      (!('approved' in request.resource.data) || !('approved' in resource.data) || request.resource.data.approved == resource.data.approved)
+                    )) &&
+                    // Allow setting jojoId if it was missing, otherwise keep it immutable
+                    (!('jojoId' in resource.data) || request.resource.data.jojoId == resource.data.jojoId);
+      allow delete: if isAdmin();
+    }
+
+    match /friends/{userId}/userFriends/{friendId} {
+      allow read: if isApproved() && (isOwner(userId) || isOwner(friendId) || isAdmin());
+      allow create, update, delete: if isApproved() && (isOwner(userId) || isAdmin());
+    }
+
+    match /friendRequests/{requestId} {
+      allow read: if isApproved() && (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid || isAdmin());
+      allow create: if isApproved() && request.resource.data.fromUserId == request.auth.uid;
+      allow update: if isApproved() && (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid || isAdmin());
+    }
+
+    match /chats/{chatId} {
+      allow read: if isApproved() && (request.auth.uid in resource.data.participants || isAdmin());
+      allow create: if isApproved() && request.auth.uid in request.resource.data.participants;
+      allow update: if isApproved() && (request.auth.uid in resource.data.participants || isAdmin());
+      allow delete: if isApproved() && (request.auth.uid in resource.data.participants || isAdmin());
+      
+      match /messages/{messageId} {
+        allow read, create, update: if isApproved();
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /stories/{storyId} {
+      allow read: if isApproved() && (request.auth.uid in resource.data.viewerIds || request.auth.uid == resource.data.userId || isAdmin());
+      allow create: if isApproved() && request.resource.data.userId == request.auth.uid;
+      allow update: if isApproved() && (request.auth.uid in resource.data.viewerIds || request.auth.uid == resource.data.userId || isAdmin());
+      allow delete: if isApproved() && (request.auth.uid == resource.data.userId || isAdmin());
+    }
+
+    // Support for user-specific story subcollections
+    match /users/{userId}/stories/{storyId} {
+      allow read: if isApproved() && (request.auth.uid in resource.data.viewerIds || request.auth.uid == userId || isAdmin());
+      allow create: if isApproved() && isOwner(userId);
+      allow update: if isApproved() && (request.auth.uid in resource.data.viewerIds || request.auth.uid == userId || isAdmin());
+      allow delete: if isApproved() && (isOwner(userId) || isAdmin());
+    }
+
+    // Support for collectionGroup queries on stories
+    match /{path=**}/stories/{storyId} {
+      allow read: if isApproved() && (request.auth.uid in resource.data.viewerIds || request.auth.uid == resource.data.userId || isAdmin());
+    }
+
+    // Support for collectionGroup queries on messages
+    match /{path=**}/messages/{messageId} {
+      allow read: if isApproved();
+    }
+
+    match /calls/{callId} {
+      allow read: if isApproved() && (request.auth.uid in resource.data.participants || isAdmin());
+      allow create: if isApproved() && request.auth.uid in request.resource.data.participants;
+    }
+
+    match /mediaChunks/{mediaId}/chunks/{chunkId} {
+      allow read: if isApproved();
+      allow create: if isApproved();
+      allow delete: if isApproved();
+    }
+
+    match /groups/{groupId} {
+      allow read: if isApproved();
+      allow create: if isApproved();
+      allow update: if isApproved();
+      allow delete: if isApproved() && (resource.data.createdBy == request.auth.uid || 
+                    get(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)).data.role == 'admin' || isAdmin());
+
+      match /members/{userId} {
+        allow read: if isApproved();
+        allow create: if isApproved();
+        allow update: if isApproved();
+        allow delete: if isApproved() && (userId == request.auth.uid || 
+                      get(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)).data.role == 'admin' || isAdmin());
+      }
+    }
+
+    match /groupInvitations/{invitationId} {
+      allow read: if isApproved();
+      allow create: if isApproved();
+      allow update: if isApproved();
+    }
+  }
+}

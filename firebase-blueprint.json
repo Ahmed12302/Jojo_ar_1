@@ -1,0 +1,201 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "jojoId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "coverURL": { "type": "string" },
+        "bio": { "type": "string" },
+        "theme": { "type": "string", "enum": ["emerald", "rose", "violet", "blue", "amber", "indigo", "cyan", "teal", "fuchsia", "slate", "light", "dark"] },
+        "createdAt": { "type": "timestamp" },
+        "status": { "type": "string", "enum": ["online", "offline"] },
+        "activePeerId": { "type": "string" },
+        "lastSeen": { "type": "timestamp" },
+        "approved": { "type": "boolean" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "blockedUsers": { "type": "array", "items": { "type": "string" } },
+        "visibility": { "type": "string", "enum": ["public", "contacts", "private"] }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "approved", "role"]
+    },
+    "Friend": {
+      "title": "Friend",
+      "description": "A friend connection",
+      "type": "object",
+      "properties": {
+        "friendId": { "type": "string" },
+        "createdAt": { "type": "timestamp" }
+      },
+      "required": ["friendId", "createdAt"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "A request to become friends",
+      "type": "object",
+      "properties": {
+        "fromUserId": { "type": "string" },
+        "toUserId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "createdAt": { "type": "timestamp" }
+      },
+      "required": ["fromUserId", "toUserId", "status", "createdAt"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "A chat conversation",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array", "items": { "type": "string" } },
+        "lastMessage": { "type": "string" },
+        "lastMessageAt": { "type": "timestamp" },
+        "type": { "type": "string", "enum": ["direct", "group"] },
+        "name": { "type": "string" }
+      },
+      "required": ["participants", "type", "lastMessageAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A message in a chat",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "text": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "fileType": { "type": "string" },
+        "createdAt": { "type": "timestamp" }
+      },
+      "required": ["senderId", "createdAt"]
+    },
+    "Story": {
+      "title": "Story",
+      "description": "A user story",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "caption": { "type": "string" },
+        "createdAt": { "type": "timestamp" },
+        "expiresAt": { "type": "timestamp" }
+      },
+      "required": ["userId", "mediaUrl", "mediaType", "createdAt", "expiresAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "A user post",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "content": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "fileType": { "type": "string" },
+        "createdAt": { "type": "timestamp" },
+        "likesCount": { "type": "number" },
+        "commentsCount": { "type": "number" }
+      },
+      "required": ["userId", "createdAt", "likesCount", "commentsCount"]
+    },
+    "Group": {
+      "title": "Group",
+      "description": "A user group",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["public", "private"] },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "timestamp" },
+        "membersCount": { "type": "number" },
+        "imageUrl": { "type": "string" },
+        "coverUrl": { "type": "string" }
+      },
+      "required": ["name", "type", "createdBy", "createdAt", "membersCount"]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "A member of a group",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "member"] },
+        "joinedAt": { "type": "timestamp" }
+      },
+      "required": ["userId", "role", "joinedAt"]
+    },
+    "GroupInvitation": {
+      "title": "GroupInvitation",
+      "description": "An invitation to join a group",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string" },
+        "fromUserId": { "type": "string" },
+        "toUserId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "createdAt": { "type": "timestamp" }
+      },
+      "required": ["groupId", "fromUserId", "toUserId", "status", "createdAt"]
+    },
+    "MediaChunk": {
+      "title": "MediaChunk",
+      "description": "Media chunk for large files",
+      "type": "object",
+      "properties": {
+        "index": { "type": "number" },
+        "data": { "type": "string" }
+      },
+      "required": ["index", "data"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles"
+    },
+    "/friends/{userId}/userFriends/{friendId}": {
+      "schema": { "$ref": "#/entities/Friend" },
+      "description": "User's friends"
+    },
+    "/friendRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Friend requests between users"
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/Chat" },
+      "description": "Chat conversations"
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages within a chat"
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/Story" },
+      "description": "User stories"
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "User posts"
+    },
+    "/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/Group" },
+      "description": "Groups"
+    },
+    "/groups/{groupId}/members/{userId}": {
+      "schema": { "$ref": "#/entities/GroupMember" },
+      "description": "Group members"
+    },
+    "/groupInvitations/{invitationId}": {
+      "schema": { "$ref": "#/entities/GroupInvitation" },
+      "description": "Group invitations"
+    },
+    "/mediaChunks/{mediaId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/MediaChunk" },
+      "description": "Media chunks for large files"
+    }
+  }
+}
