@@ -900,7 +900,14 @@ export function CallProvider({ children, user }: { children: React.ReactNode, us
     
     // Always call the Vercel notification service to reach the user via FCM topic
     const avatarBase64ForFcm = user.photoURL ? await getBase64FromUrl(user.photoURL) : '';
-    notificationService.sendCallNotification(targetId, user.displayName || 'مستخدم jojo', user.uid, chatId || 'direct', isVideo ? 'video' : 'audio', avatarBase64ForFcm);
+    notificationService.sendCallNotification(
+      targetId, 
+      user.displayName || 'مستخدم jojo', 
+      user.uid, 
+      chatId || 'direct', 
+      isVideo ? 'video' : 'audio', 
+      avatarBase64ForFcm
+    );
     
     // Check if user is offline via peer connection status
     // PeerJS doesn't have a sync way to check, but we'll monitor the error event
@@ -960,7 +967,14 @@ export function CallProvider({ children, user }: { children: React.ReactNode, us
         
         // Always call Vercel for remote group notification
         const avatarBase64ForFcm = groupAvatar ? await getBase64FromUrl(groupAvatar) : '';
-        notificationService.sendCallNotification(memberId, groupName, user.uid, groupId, 'audio', avatarBase64ForFcm);
+        notificationService.sendCallNotification(
+          memberId, 
+          groupName, 
+          user.uid, 
+          groupId, 
+          'audio', 
+          avatarBase64ForFcm
+        );
 
         setupCallEvents(call, stream);
         }

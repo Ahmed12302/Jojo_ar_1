@@ -267,20 +267,16 @@ export function useAndroidBridge() {
     };
 
     // Handle App Resume
-    window.onAppResume = () => {
-      console.log('App Resumed');
-      // Release wake lock if it was acquired during pause
-      if (window.Android && typeof window.Android.releaseWakeLock === 'function') {
-        window.Android.releaseWakeLock();
-      }
-      
-      // Reconnect Firebase using Modular SDK
+    window.onAppResume = async () => {
+      console.log('App Resumed - Re-enabling Firebase network');
+      // Give system a moment to stabilize network connection
+      await new Promise(resolve => setTimeout(resolve, 500));
       try {
         goOnline(rtdb);
         enableNetwork(db);
         window.onForceReconnect?.();
       } catch (e) {
-        console.error('Error reconnecting Firebase:', e);
+        console.error('Error reconnecting Firebase on resume:', e);
       }
     };
 
@@ -295,42 +291,44 @@ export function useAndroidBridge() {
       }
     };
 
-    // Handle Network Changes
-    const handleOnline = () => {
-      console.log('Browser: Network Online');
+    // Handle Network Changes - Only re-enable, never forcefully disable
+    const handleOnline = async () => {
+      console.log('Network Online Event Detected');
       try {
+        // Allow async stabilization
+        await new Promise(resolve => setTimeout(resolve, 300));
         goOnline(rtdb);
         enableNetwork(db);
-        window.onForceReconnect?.();
+        console.log('✓ Firebase re-enabled after network restore');
       } catch (e) {
-        console.error('Error reconnecting Firebase:', e);
+        console.warn('Network re-enable error (will auto-retry):', e);
       }
     };
 
+    // Only listen for online event, do NOT manually disable on offline
     window.addEventListener('online', handleOnline);
 
-    window.onNetworkRestored = () => {
-      console.log('Android: Network Restored');
-      handleOnline();
+    window.onNetworkRestored = async () => {
+      console.log('Android: Network Restored Signal');
+      await handleOnline();
     };
 
     window.onNetworkLost = () => {
-      console.log('Android: Network Lost');
-      // Intentionally NOT forcefully disabling Firebase network (db/rtdb) here.
-      // Firebase's internal SDK handles intermittent network drops and reconnections 
-      // far more reliably. Forcefully calling disableNetwork() can cause 
-      // artificial "stuck offline" states if the Android OS WebView misreports 
-      // or misses the subsequent onNetworkRestored event.
+      console.log('Android: Network Lost Signal (SDK will auto-handle offline)');
+      // Do NOT call disableNetwork or goOffline here
+      // Firebase SDK's internal state machine handles this far better
     };
 
     // Handle Emergency Reconnect
-    window.onForceReconnect = () => {
-      console.log('Force Reconnect Triggered by Emergency Mode');
+    window.onForceReconnect = async () => {
+      console.log('Force Reconnect Triggered');
       try {
+        await new Promise(resolve => setTimeout(resolve, 300));
         goOnline(rtdb);
         enableNetwork(db);
+        console.log('✓ Force reconnect complete');
       } catch (e) {
-        console.error('Error force reconnecting Firebase:', e);
+        console.error('Error in force reconnect:', e);
       }
     };
 

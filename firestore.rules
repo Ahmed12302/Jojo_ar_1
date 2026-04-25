@@ -81,13 +81,13 @@ service cloud.firestore {
     }
 
     match /chats/{chatId} {
-      allow read: if isApproved() && (request.auth.uid in resource.data.participants || isAdmin());
-      allow create: if isApproved() && request.auth.uid in request.resource.data.participants;
-      allow update: if isApproved() && (request.auth.uid in resource.data.participants || isAdmin());
-      allow delete: if isApproved() && (request.auth.uid in resource.data.participants || isAdmin());
+      allow read: if isAuthenticated() && (request.auth.uid in resource.data.participants || isAdmin());
+      allow create: if isAuthenticated() && request.auth.uid in request.resource.data.participants;
+      allow update: if isAuthenticated() && (request.auth.uid in resource.data.participants || isAdmin());
+      allow delete: if isAuthenticated() && (request.auth.uid in resource.data.participants || isAdmin());
       
       match /messages/{messageId} {
-        allow read, create, update: if isApproved();
+        allow read, create, update: if isAuthenticated();
         allow delete: if isAdmin();
       }
     }
@@ -118,8 +118,8 @@ service cloud.firestore {
     }
 
     match /calls/{callId} {
-      allow read: if isApproved() && (request.auth.uid in resource.data.participants || isAdmin());
-      allow create: if isApproved() && request.auth.uid in request.resource.data.participants;
+      allow read: if isAuthenticated() && (request.auth.uid in resource.data.participants || isAdmin());
+      allow create: if isAuthenticated() && request.auth.uid in request.resource.data.participants;
     }
 
     match /mediaChunks/{mediaId}/chunks/{chunkId} {
@@ -129,17 +129,17 @@ service cloud.firestore {
     }
 
     match /groups/{groupId} {
-      allow read: if isApproved();
-      allow create: if isApproved();
-      allow update: if isApproved();
-      allow delete: if isApproved() && (resource.data.createdBy == request.auth.uid || 
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated() && (resource.data.createdBy == request.auth.uid || 
                     get(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)).data.role == 'admin' || isAdmin());
 
       match /members/{userId} {
-        allow read: if isApproved();
-        allow create: if isApproved();
-        allow update: if isApproved();
-        allow delete: if isApproved() && (userId == request.auth.uid || 
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated();
+        allow update: if isAuthenticated();
+        allow delete: if isAuthenticated() && (userId == request.auth.uid || 
                       get(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)).data.role == 'admin' || isAdmin());
       }
     }

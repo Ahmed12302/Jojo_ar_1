@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- خلفية متدرجة -->
+    <item android:drawable="@drawable/splash_background"/>
+    
+    <!-- شعار مركزي بحركة -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="45"
+                android:startColor="@color/primary_dark"
+                android:endColor="@color/primary"
+            />
+        </shape>
+    </item>
+
+    <!-- صورة الشعار -->
+    <item>
+        <layer-list>
+            <!-- حلقة متوهجة -->
+            <item
+                android:drawable="@drawable/ic_launcher_foreground"
+                android:gravity="center"
+                android:width="120dp"
+                android:height="120dp"
+            />
+        </layer-list>
+    </item>
+
+    <!-- نص التطبيق -->
+    <item android:gravity="bottom|center" android:bottom="60dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent"/>
+        </shape>
+    </item>
+</layer-list>

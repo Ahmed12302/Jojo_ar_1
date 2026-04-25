@@ -182,6 +182,11 @@ const sendFcmMessage = async (token: string, messagePayload: any) => {
 
 export const notificationService = {
   async registerToken(userId: string, token: string) {
+    if (!token || token === '') {
+      console.warn('FCM Token is empty, skipping registration');
+      return { success: false, error: 'Token is empty' };
+    }
+    
     // Cache the token locally so the UI can display it immediately
     localStorage.setItem('fcm_token', token);
     
@@ -190,9 +195,10 @@ export const notificationService = {
       await updateDoc(doc(db, 'users', userId), {
         fcmToken: token
       });
+      console.log('✓ FCM Token registered successfully:', token.substring(0, 20) + '...');
       return { success: true };
     } catch (err) {
-      console.error('Error saving FCM token:', err);
+      console.error('✗ Error saving FCM token:', err);
       return { success: false, error: err };
     }
   },
@@ -396,5 +402,29 @@ export const notificationService = {
     } catch (error) {
       console.error("Error sending admin notification:", error);
     }
+  },
+
+  // دالة للحصول على FCM Token من جانب Android
+  getAndroidFCMToken(): Promise<string> {
+    return new Promise((resolve) => {
+      if (window.Android && typeof window.Android.getFCMToken === 'function') {
+        try {
+          const token = window.Android.getFCMToken();
+          if (token && token !== '') {
+            console.log('✓ Got FCM Token from Android:', token.substring(0, 20) + '...');
+            resolve(token);
+          } else {
+            console.warn('FCM Token from Android is empty');
+            resolve('');
+          }
+        } catch (error) {
+          console.error('Error getting FCM Token from Android:', error);
+          resolve('');
+        }
+      } else {
+        console.warn('Android bridge not available');
+        resolve('');
+      }
+    });
   }
-};
+}
